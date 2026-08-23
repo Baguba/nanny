@@ -56,7 +56,7 @@ export const parentOnboardingSchema = z.object({
   nationalIdNumber: z
     .string()
     .trim()
-    .regex(/^[A-Z0-9/-]{6,20}$/i, "Enter a valid Ethiopian ID number"),
+    .regex(/^[A-Za-z0-9][A-Za-z0-9 /-]{5,19}$/, "Enter a valid Ethiopian ID number"),
   childrenCount: z.coerce.number().int().min(0).max(15).optional(),
   emergencyName: z.string().trim().max(80).optional().or(z.literal("")),
   emergencyPhone: phoneET.optional().or(z.literal("")),

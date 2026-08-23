@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@adera/database";
 import { caregiverCompleteness } from "@adera/core";
@@ -70,7 +71,7 @@ export async function saveParentOnboardingAction(_prev: unknown, formData: FormD
 
   await logAudit(user.id, "onboarding.parent_completed", "User", user.id);
   revalidatePath("/dashboard");
-  return {};
+  redirect("/dashboard");
 }
 
 function caregiverStepAction(step: keyof typeof caregiverStepSchemas) {

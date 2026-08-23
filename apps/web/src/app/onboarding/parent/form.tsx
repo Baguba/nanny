@@ -36,7 +36,7 @@ export function ParentOnboardingForm() {
         </Field>
 
         <Field label="National ID number" required error={state?.fieldErrors?.nationalIdNumber}>
-          <Input name="nationalIdNumber" required placeholder="As printed on your ID" pattern="[A-Za-z0-9/-]{6,20}" />
+          <Input name="nationalIdNumber" required placeholder="As printed on your ID" pattern="[A-Za-z0-9][A-Za-z0-9 /-]{5,19}" />
         </Field>
 
         <UploadField
