@@ -31,7 +31,7 @@ export const registerSchema = z.object({
   phone: phoneET,
   password: passwordSchema,
   role: z.enum(["PARENT", "CAREGIVER"]),
-  acceptTerms: z.literal(true, { errorMap: () => ({ message: "You must accept the terms" }) }),
+  acceptTerms: z.union([z.literal(true), z.literal("true")], { errorMap: () => ({ message: "You must accept the terms" }) }),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
