@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: adera-db
+    environment:
+      POSTGRES_USER: adera
+      POSTGRES_PASSWORD: adera
+      POSTGRES_DB: adera
+    ports:
+      - "5432:5432"
+    volumes:
+      - adera-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adera"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  adera-pgdata:

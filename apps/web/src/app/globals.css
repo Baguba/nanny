@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+
+  --color-pine-50: #f0f6f1;
+  --color-pine-100: #dcebe0;
+  --color-pine-200: #b9d6c3;
+  --color-pine-300: #8dbaa0;
+  --color-pine-400: #5f9a7c;
+  --color-pine-500: #3f805f;
+  --color-pine-600: #2f6b4f;
+  --color-pine-700: #275841;
+  --color-pine-800: #1e4534;
+  --color-pine-900: #16352a;
+  --color-pine-950: #0d241c;
+
+  --color-cream-50: #faf8f2;
+  --color-cream-100: #f4efe4;
+  --color-cream-200: #eae2cf;
+  --color-cream-300: #ddd2b8;
+  --color-cream-400: #cabd9e;
+
+  --color-clay-50: #fbf2ed;
+  --color-clay-100: #f5dfD3;
+  --color-clay-200: #ecc0aa;
+  --color-clay-300: #dfa283;
+  --color-clay-400: #d98a63;
+  --color-clay-500: #c96f4a;
+  --color-clay-600: #b25a38;
+  --color-clay-700: #96482c;
+
+  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-cream-50);
+  color: var(--color-pine-950);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-pine-200);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-pine-900) 22%, transparent);
+  border-radius: 999px;
+  border: 2px solid var(--color-cream-50);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
