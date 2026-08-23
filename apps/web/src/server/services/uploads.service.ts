@@ -1,6 +1,6 @@
 import "server-only";
-import { mkdir, readFile, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { prisma } from "@adera/database";
 
 const ALLOWED_MIME = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
 const EXT_BY_MIME: Record<string, string> = {
@@ -9,10 +9,6 @@ const EXT_BY_MIME: Record<string, string> = {
   "image/webp": ".webp",
   "application/pdf": ".pdf",
 };
-
-export function uploadRoot(): string {
-  return path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? ".data/uploads");
-}
 
 function safeKey(key: string): string | null {
   const normalized = path.normalize(key).replace(/^([.]{2}(\/|\\|$))+/, "");
@@ -38,9 +34,9 @@ export async function saveUpload(opts: {
 
   const folder = opts.visibility === "public" ? "public" : "private";
   const key = `${folder}/${crypto.randomUUID()}${EXT_BY_MIME[opts.file.type]}`;
-  const dest = path.join(uploadRoot(), key);
-  await mkdir(path.dirname(dest), { recursive: true });
-  await writeFile(dest, buffer);
+  await prisma.storedFile.create({
+    data: { key, mimeType: opts.file.type, sizeBytes: buffer.byteLength, data: buffer },
+  });
   return { key, mimeType: opts.file.type, sizeBytes: buffer.byteLength };
 }
 
@@ -62,11 +58,9 @@ function magicBytesOk(buf: Buffer, mime: string): boolean {
 export async function readUpload(key: string): Promise<Buffer | null> {
   const clean = safeKey(key);
   if (!clean) return null;
-  const full = path.join(uploadRoot(), clean);
   try {
-    const st = await stat(full);
-    if (!st.isFile()) return null;
-    return await readFile(full);
+    const file = await prisma.storedFile.findUnique({ where: { key: clean } });
+    return file ? Buffer.from(file.data) : null;
   } catch {
     return null;
   }

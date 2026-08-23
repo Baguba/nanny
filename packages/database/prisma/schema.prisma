@@ -537,3 +537,13 @@ model EmailOutbox {
   error     String?
   createdAt DateTime  @default(now())
 }
+
+// ── File storage (DB-backed so it works on serverless) ───────────────────────
+
+model StoredFile {
+  key       String   @id
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
