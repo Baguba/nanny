@@ -16,7 +16,7 @@
   "postinstall": "prisma generate --schema packages/database/prisma/schema.prisma"
 },
   "devDependencies": {
-    "@types/node": "^22.10.5",
+    "@types/node": "^20.17.6",
     "typescript": "^5.7.3",
     "tsx": "^4.19.2",
     "vitest": "^2.1.8"
