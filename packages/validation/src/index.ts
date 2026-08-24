@@ -69,7 +69,7 @@ export const caregiverStepSchemas = {
   basics: z.object({
     serviceTypes: z.array(serviceType).min(1, "Pick at least one service"),
     yearsExperience: z.coerce.number().int().min(0).max(50),
-    hourlyRateCents: etbRate,
+    hourlyRateCents: etbRate.optional(),
   }),
   profile: z.object({
     tagline: z.string().trim().min(10).max(90),

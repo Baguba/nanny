@@ -8,8 +8,9 @@ export interface ActionState {
 
 export function parseForm<T>(schema: ZodSchema<T>, formData: FormData): { ok: true; data: T } | { ok: false; state: ActionState } {
   const raw: Record<string, unknown> = {};
-  for (const [key, value] of formData.entries()) {
+  for (const [rawKey, value] of formData.entries()) {
     if (value instanceof File) continue;
+    const key = rawKey.replace(/\[\]$/, "");
     if (!(key in raw)) {
       raw[key] = value;
       continue;
