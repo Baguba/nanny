@@ -14,7 +14,7 @@ export function ResendButton() {
       {state?.ok && <p className="text-sm font-medium text-emerald-700">Email sent — check your inbox.</p>}
       {state?.error && <FormError error={state.error} />}
       <div className="flex items-center justify-between">
-        <Link href="/dashboard" className="text-sm text-pine-900/60 hover:text-pine-950">Skip for now</Link>
+        <Link href="/search" className="text-sm text-pine-900/60 hover:text-pine-950">Skip for now</Link>
         <Button
           variant="outline"
           disabled={pending}
