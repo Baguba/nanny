@@ -94,7 +94,7 @@ export default async function CaregiverProfilePage({ params }: { params: Promise
                   <span>·</span>
                   <span>{data.card.completedBookings} sessions completed</span>
                 </p>
-                <p className="mt-3 text-[15px] leading-relaxed text-pine-950/85">{data.card.tagline}</p>
+                <p className="mt-3 break-words text-[15px] leading-relaxed text-pine-950/85">{data.card.tagline}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Stars value={ratingAvg} count={data.card.ratingCount} size={16} />
                   <div className="ml-auto flex items-center gap-2">
@@ -111,7 +111,7 @@ export default async function CaregiverProfilePage({ params }: { params: Promise
           {/* About */}
           <Card className="p-7">
             <h2 className="font-display text-xl font-semibold text-pine-950">About</h2>
-            <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-pine-950/80">{data.bio}</p>
+            <p className="mt-3 whitespace-pre-line break-words text-[15px] leading-relaxed text-pine-950/80">{data.bio}</p>
 
             {data.card.languages.length > 0 && (
               <>

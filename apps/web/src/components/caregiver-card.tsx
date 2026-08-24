@@ -39,7 +39,7 @@ export function CaregiverCard({ c }: { c: CaregiverCardData }) {
               )}{" "}
               {c.yearsExperience}+ yrs
             </p>
-            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-pine-900/70">
+            <p className="mt-2 line-clamp-2 break-words text-sm leading-relaxed text-pine-900/70">
               {c.tagline ?? "Trusted caregiver on Adera."}
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
