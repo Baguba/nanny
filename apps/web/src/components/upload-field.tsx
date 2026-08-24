@@ -10,12 +10,14 @@ export function UploadField({
   hint,
   name = "storageKey",
   accept = "image/png,image/jpeg,image/webp,application/pdf",
+  onUploaded,
 }: {
   kind: string;
   label: string;
   hint?: string;
   name?: string;
   accept?: string;
+  onUploaded?: () => void;
 }) {
   const [key, setKey] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -38,6 +40,7 @@ export function UploadField({
       if (!res.ok || !data.key) throw new Error(data.error ?? "Upload failed");
       setKey(data.key);
       setFileName(file.name);
+      onUploaded?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
       if (inputRef.current) inputRef.current.value = "";

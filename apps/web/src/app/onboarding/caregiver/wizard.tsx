@@ -38,6 +38,8 @@ export function CaregiverWizard({
     hasEduDoc: boolean;
     verification: string | null;
     profile: ProfileState;
+    contact: { emergencyName: string; emergencyPhone: string };
+    payout: { bankName: string; bankAccountName: string; bankAccountNumber: string };
   };
 }) {
   const [step, setStep] = useState(0);
@@ -226,10 +228,10 @@ export function CaregiverWizard({
                 </p>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <Field label="Contact name" required>
-                    <Input name="emergencyName" placeholder="Full name" required minLength={3} />
+                    <Input name="emergencyName" placeholder="Full name" required minLength={3} defaultValue={initial.contact.emergencyName} />
                   </Field>
                   <Field label="Their mobile number" hint="+251…" required>
-                    <Input name="emergencyPhone" placeholder="+251911234567" required />
+                    <Input name="emergencyPhone" placeholder="+251911234567" required defaultValue={initial.contact.emergencyPhone} />
                   </Field>
                 </div>
                 <StepFooter onBack={() => setStep(2)} saving={saving} />
@@ -244,7 +246,7 @@ export function CaregiverWizard({
                 </p>
                 <div className="mt-5 space-y-4">
                   <Field label="Bank" required>
-                    <Select name="bankName" required>
+                    <Select name="bankName" required defaultValue={initial.payout.bankName || ""}>
                       <option value="" disabled>Select your bank…</option>
                       {["Commercial Bank of Ethiopia", "Awash Bank", "Dashen Bank", "Bank of Abyssinia", "Cooperative Bank of Oromia", "Zemen Bank", "Telebirr wallet"].map((b) => (
                         <option key={b} value={b}>{b}</option>
@@ -252,10 +254,10 @@ export function CaregiverWizard({
                     </Select>
                   </Field>
                   <Field label="Account holder name" required>
-                    <Input name="bankAccountName" required />
+                    <Input name="bankAccountName" required defaultValue={initial.payout.bankAccountName} />
                   </Field>
                   <Field label="Account number" hint="digits only" required>
-                    <Input name="bankAccountNumber" inputMode="numeric" required pattern="\d{8,20}" title="8–20 digits" />
+                    <Input name="bankAccountNumber" inputMode="numeric" required pattern="\d{8,20}" title="8–20 digits" defaultValue={initial.payout.bankAccountNumber} />
                   </Field>
                 </div>
                 <StepFooter onBack={() => setStep(3)} saving={saving} />
@@ -361,9 +363,9 @@ function DocsStep({
       </p>
 
       <div className="mt-5 space-y-5">
-        <UploadField kind="avatar" label="Profile photo" name="__avatar" hint="A warm, clear photo gets up to 3× more bookings." />
-        <UploadField kind="NATIONAL_ID" label={`National ID ${hasIdDoc ? "(already uploaded ✓)" : ""}`} name="idDocKeyUnused" />
-        <UploadField kind="EDUCATION" label={`Education document ${hasEduDoc ? "(already uploaded ✓)" : ""}`} name="eduDocKeyUnused" hint="Certificate, diploma, student card…" />
+        <UploadField kind="avatar" label="Profile photo" name="__avatar" hint="A warm, clear photo gets up to 3× more bookings." onUploaded={() => router.refresh()} />
+        <UploadField kind="NATIONAL_ID" label={`National ID ${hasIdDoc ? "(already uploaded ✓)" : ""}`} name="idDocKeyUnused" onUploaded={() => router.refresh()} />
+        <UploadField kind="EDUCATION" label={`Education document ${hasEduDoc ? "(already uploaded ✓)" : ""}`} name="eduDocKeyUnused" hint="Certificate, diploma, student card…" onUploaded={() => router.refresh()} />
       </div>
 
       {hasIdDoc && hasEduDoc && (

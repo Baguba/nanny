@@ -48,6 +48,15 @@ export default async function CaregiverOnboardingPage() {
               educationLevel: profile?.educationLevel ?? "",
               educationDetail: profile?.educationDetail ?? "",
             },
+            contact: {
+              emergencyName: profile?.emergencyName ?? "",
+              emergencyPhone: profile?.emergencyPhone ?? "",
+            },
+            payout: {
+              bankName: profile?.bankName ?? "",
+              bankAccountName: profile?.bankAccountName ?? "",
+              bankAccountNumber: profile?.bankAccountNumber ?? "",
+            },
           }}
         />
       </div>
