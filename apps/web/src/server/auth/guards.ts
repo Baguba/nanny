@@ -36,9 +36,12 @@ export async function requireVerifiedEmailUser(next?: string): Promise<SessionUs
   return user;
 }
 
+export function emailVerificationError(user: SessionUser): string | null {
+  return user.emailVerifiedAt ? null : "Verify your email first — check your inbox or use the resend button on the banner.";
+}
+
 export async function requireOnboardedParent(next?: string): Promise<SessionUser & { role: "PARENT" }> {
   const user = await requireRole("PARENT", next);
-  if (!user.emailVerifiedAt) redirect("/verify-email");
   const [parentProfile] = await Promise.all([prisma.parentProfile.findUnique({ where: { userId: user.id } })]);
   const dbUser = await prisma.user.findUnique({
     where: { id: user.id },

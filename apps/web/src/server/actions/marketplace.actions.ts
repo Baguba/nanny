@@ -8,7 +8,7 @@ import {
   jobPostCreateSchema, jobApplicationSchema, applicationRespondSchema,
   reportCreateSchema,
 } from "@adera/validation";
-import { requireUser } from "@/server/auth/guards";
+import { requireUser, emailVerificationError } from "@/server/auth/guards";
 import { errorMessage } from "./helpers";
 import * as bookings from "@/server/services/bookings.service";
 import { initiatePayment } from "@/server/services/payments.service";
@@ -21,6 +21,8 @@ import { markAllRead } from "@/server/services/notifications.service";
 
 export async function createBookingAction(_prev: unknown, formData: FormData) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   if (user.role !== "PARENT") return { error: "Only parents can book." };
   const parsed = bookingCreateSchema.safeParse({
     caregiverId: formData.get("caregiverId"),
@@ -56,6 +58,8 @@ export async function createBookingAction(_prev: unknown, formData: FormData) {
 
 export async function respondBookingAction(bookingId: string, accept: boolean, reason?: string) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   try {
     await bookings.respondToBooking(user.id, bookingId, accept, reason);
     revalidatePath(`/dashboard/bookings/${bookingId}`);
@@ -108,6 +112,8 @@ export async function disputeBookingAction(bookingId: string, reason: string) {
 
 export async function payBookingAction(_prev: unknown, formData: FormData): Promise<{ error?: string; redirectUrl?: string }> {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   const method = String(formData.get("method") ?? "TELEBIRR") as never;
   try {
     const session = await initiatePayment({
@@ -144,6 +150,8 @@ export async function toggleFavouriteAction(caregiverId: string): Promise<{ erro
 
 export async function createReviewAction(_prev: unknown, formData: FormData) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   const parsed = reviewCreateSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   try {
@@ -157,6 +165,8 @@ export async function createReviewAction(_prev: unknown, formData: FormData) {
 
 export async function replyReviewAction(_prev: unknown, formData: FormData) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   const parsed = reviewReplySchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   try {
@@ -170,6 +180,8 @@ export async function replyReviewAction(_prev: unknown, formData: FormData) {
 
 export async function sendMessageAction(_prev: unknown, formData: FormData) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   const body = String(formData.get("body") ?? "").trim();
   if (!body) return { error: "Write a message." };
   const conversationId = String(formData.get("conversationId") ?? "") || undefined;
@@ -185,6 +197,8 @@ export async function sendMessageAction(_prev: unknown, formData: FormData) {
 
 export async function contactCaregiverAction(caregiverId: string, message: string) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   if (user.role !== "PARENT") return { error: "Only parents can message caregivers." };
   try {
     const result = await startConversationWithCaregiver(user.id, caregiverId, message, "Profile enquiry");
@@ -197,6 +211,8 @@ export async function contactCaregiverAction(caregiverId: string, message: strin
 
 export async function createJobAction(_prev: unknown, formData: FormData) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   if (user.role !== "PARENT") return { error: "Only parents post jobs." };
   const raw = Object.fromEntries(formData);
   const parsed = jobPostCreateSchema.safeParse(raw);
@@ -235,6 +251,8 @@ export async function closeJobAction(jobId: string) {
 
 export async function applyToJobAction(_prev: unknown, formData: FormData) {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   if (user.role !== "CAREGIVER") return { error: "Only caregivers can apply." };
   const parsed = jobApplicationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
@@ -253,6 +271,8 @@ export async function applyToJobAction(_prev: unknown, formData: FormData) {
 
 export async function respondApplicationAction(applicationId: string, status: "SHORTLISTED" | "REJECTED" | "HIRED") {
   const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
   try {
     await respondToApplication(user.id, applicationId, status);
     revalidatePath("/dashboard/jobs");

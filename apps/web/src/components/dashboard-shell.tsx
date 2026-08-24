@@ -57,7 +57,7 @@ export async function DashboardShell({
           </Link>
           <div className="flex items-center gap-2.5">
             {!user.emailVerifiedAt && (
-              <Link href="/verify-email" className="hidden rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 sm:block">
+              <Link href="/verify-email" className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
                 Verify your email
               </Link>
             )}

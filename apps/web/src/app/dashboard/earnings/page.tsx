@@ -9,7 +9,6 @@ export const dynamic = "force-dynamic";
 
 export default async function EarningsPage() {
   const user = await requireRole("CAREGIVER", "/dashboard/earnings");
-  if (!user.emailVerifiedAt) redirect("/verify-email");
 
   const [payouts, releasedAgg, pendingAgg] = await Promise.all([
     prisma.payout.findMany({

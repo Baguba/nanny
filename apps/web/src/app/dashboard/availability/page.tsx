@@ -8,7 +8,6 @@ export const dynamic = "force-dynamic";
 
 export default async function AvailabilityPage() {
   const user = await requireRole("CAREGIVER", "/dashboard/availability");
-  if (!user.emailVerifiedAt) redirect("/verify-email");
 
   const [{ rules, blocks }, bookings] = await Promise.all([
     getAvailability(user.id),

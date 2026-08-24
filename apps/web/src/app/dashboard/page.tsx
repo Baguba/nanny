@@ -68,7 +68,6 @@ export default async function DashboardHome() {
   if (user.role === "CAREGIVER") {
     const profile = await prisma.caregiverProfile.findUnique({ where: { userId: user.id } });
     if (!profile) redirect("/onboarding/caregiver");
-    if (!user.emailVerifiedAt) redirect("/verify-email");
     if (profile.verification === "DRAFT") redirect("/onboarding/caregiver");
 
     const bookings = await listBookings(user.id, "caregiver");

@@ -15,7 +15,6 @@ const STATUS_COPY: Record<string, { tone: "green" | "amber" | "red" | "neutral";
 
 export default async function CaregiverProfilePage() {
   const user = await requireRole("CAREGIVER", "/dashboard/profile");
-  if (!user.emailVerifiedAt) redirect("/verify-email");
 
   const profile = await prisma.caregiverProfile.findUnique({ where: { userId: user.id } });
   if (!profile) redirect("/onboarding/caregiver");
