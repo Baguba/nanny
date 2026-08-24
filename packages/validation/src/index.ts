@@ -126,7 +126,7 @@ export const availabilityRuleSchema = z
   .refine((r) => r.endMinute - r.startMinute >= 60, { message: "Blocks must be at least one hour" });
 
 export const availabilityUpdateSchema = z.object({
-  rules: z.array(availabilityRuleSchema).max(21),
+  rules: z.array(availabilityRuleSchema).max(112),
 });
 
 export const blockCreateSchema = z

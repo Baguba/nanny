@@ -56,14 +56,13 @@ export function AvailabilityEditor({ initialRules }: { initialRules: Rule[] }) {
     setBusy(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.set("rules", JSON.stringify(rules));
       const res = await fetch("/api/availability", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rules }),
       });
-      if (!res.ok) throw new Error("Save failed");
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Save failed");
       setSaved(true);
       setTimeout(() => window.location.reload(), 400);
     } catch (err) {
@@ -71,6 +70,22 @@ export function AvailabilityEditor({ initialRules }: { initialRules: Rule[] }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function selectAll() {
+    setSaved(false);
+    setRules(DAYS.flatMap((_, wd) => HOURS.map((hour) => ({ weekday: wd, startMinute: hour * 60, endMinute: hour * 60 + 30 }))));
+  }
+
+  function selectWeekdays() {
+    setSaved(false);
+    const inHours = HOURS.filter((h) => h >= 8 && h < 18);
+    setRules(DAYS.slice(1, 6).flatMap((_, i) => inHours.map((hour) => ({ weekday: i + 1, startMinute: hour * 60, endMinute: hour * 60 + 30 }))));
+  }
+
+  function clearAll() {
+    setSaved(false);
+    setRules([]);
   }
 
   async function addBlock() {
@@ -105,9 +120,12 @@ export function AvailabilityEditor({ initialRules }: { initialRules: Rule[] }) {
               <strong>{Math.round(totalHours)}h/week</strong>.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {saved && <span className="text-sm font-medium text-emerald-700">Saved ✓</span>}
             {error && <span className="text-sm text-red-700">{error}</span>}
+            <Button variant="secondary" onClick={selectAll} disabled={busy}>Select all</Button>
+            <Button variant="secondary" onClick={selectWeekdays} disabled={busy}>Weekdays 8–18</Button>
+            <Button variant="secondary" onClick={clearAll} disabled={busy}>Clear</Button>
             <Button onClick={save} disabled={busy}>
               {busy ? "Saving…" : "Save availability"}
             </Button>
