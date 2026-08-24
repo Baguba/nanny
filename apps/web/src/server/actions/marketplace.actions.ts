@@ -24,21 +24,25 @@ export async function createBookingAction(_prev: unknown, formData: FormData) {
   const notVerified = emailVerificationError(user);
   if (notVerified) return { error: notVerified };
   if (user.role !== "PARENT") return { error: "Only parents can book." };
-  const parsed = bookingCreateSchema.safeParse({
-    caregiverId: formData.get("caregiverId"),
-    serviceType: formData.get("serviceType"),
-    startAt: `${formData.get("date")}T${formData.get("time")}:00`,
-    endAt: "",
-  });
+
   const dateStr = String(formData.get("date") ?? "");
   const timeStr = String(formData.get("time") ?? "");
   const durationH = Number(formData.get("durationHours") ?? 0);
-  if (!parsed.success || !dateStr || !timeStr || !Number.isFinite(durationH)) {
-    return { error: parsed.error?.issues[0]?.message ?? "Pick a date, start time and duration." };
+  if (!dateStr || !timeStr || !Number.isFinite(durationH) || durationH <= 0) {
+    return { error: "Pick a date, start time and duration." };
   }
   const startAt = new Date(`${dateStr}T${timeStr}:00`);
   if (Number.isNaN(startAt.getTime())) return { error: "Invalid date or time." };
   const endAt = new Date(startAt.getTime() + durationH * 3_600_000);
+
+  const parsed = bookingCreateSchema.safeParse({
+    caregiverId: formData.get("caregiverId"),
+    serviceType: formData.get("serviceType"),
+    startAt: startAt.toISOString(),
+    endAt: endAt.toISOString(),
+    notes: String(formData.get("notes") ?? ""),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid booking details." };
 
   try {
     const result = await bookings.createBooking({
