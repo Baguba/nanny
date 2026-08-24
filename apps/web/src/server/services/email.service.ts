@@ -1,20 +1,40 @@
 import "server-only";
 import { prisma } from "@adera/database";
+import nodemailer from "nodemailer";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
 export async function queueEmail(to: string, subject: string, body: string): Promise<void> {
   const mail = await prisma.emailOutbox.create({ data: { to, subject, body } });
-  if (process.env.RESEND_API_KEY) {
-    try {
-      await sendViaResend(to, subject, body);
-      await prisma.emailOutbox.update({ where: { id: mail.id }, data: { status: "SENT", sentAt: new Date() } });
-    } catch {
-      // leave QUEUED; processOutbox (admin jobs) will retry
-    }
-  } else if (process.env.NODE_ENV === "development") {
-    console.log(`[email] to=${to} subject="${subject}"`);
+  try {
+    await deliver(to, subject, body);
+    await prisma.emailOutbox.update({ where: { id: mail.id }, data: { status: "SENT", sentAt: new Date() } });
+  } catch (err) {
+    if (process.env.NODE_ENV === "development") console.log(`[email:queued] ${to} — ${String(err)}`);
+    // leave QUEUED; processOutbox (admin jobs) will retry
   }
+}
+
+function smtpTransport() {
+  const host = process.env.SMTP_HOST;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!host || !user || !pass) return null;
+  const port = Number(process.env.SMTP_PORT || 587);
+  return nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+}
+
+async function deliver(to: string, subject: string, text: string): Promise<void> {
+  if (process.env.RESEND_API_KEY) {
+    await sendViaResend(to, subject, text);
+    return;
+  }
+  const transport = smtpTransport();
+  if (transport) {
+    await transport.sendMail({ from: process.env.EMAIL_FROM || process.env.SMTP_USER, to, subject, text });
+    return;
+  }
+  throw new Error("No email transport configured");
 }
 
 async function sendViaResend(to: string, subject: string, text: string): Promise<void> {
@@ -43,11 +63,7 @@ export async function processOutbox(limit = 25): Promise<number> {
   });
   for (const mail of queued) {
     try {
-      if (process.env.RESEND_API_KEY) {
-        await sendViaResend(mail.to, mail.subject, mail.body);
-      } else {
-        console.log(`[email:queued-no-transport] ${mail.to} — ${mail.subject}`);
-      }
+      await deliver(mail.to, mail.subject, mail.body);
       await prisma.emailOutbox.update({
         where: { id: mail.id },
         data: { status: "SENT", sentAt: new Date() },
