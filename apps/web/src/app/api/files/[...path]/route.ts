@@ -21,6 +21,22 @@ export async function GET(_req: Request, ctx: { params: Promise<{ path: string[]
     });
   }
 
+  // Profile photos are public by design (shown in search & profiles).
+  const avatarOwner = await prisma.user.findFirst({
+    where: { avatarKey: key },
+    select: { id: true },
+  });
+  if (avatarOwner) {
+    const buf = await readUpload(key);
+    if (!buf) return new NextResponse("Not found", { status: 404 });
+    return new NextResponse(new Uint8Array(buf), {
+      headers: {
+        "Content-Type": contentTypeFor(key),
+        "Cache-Control": "public, max-age=86400",
+      },
+    });
+  }
+
   const user = await getCurrentUser();
   if (!user) return new NextResponse("Unauthorized", { status: 401 });
 
