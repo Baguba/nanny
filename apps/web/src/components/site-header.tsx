@@ -1,49 +1,51 @@
 import Link from "next/link";
-import { HeartHandshake } from "lucide-react";
+import { HeartHandshake, UserRound } from "lucide-react";
 import { getCurrentUser } from "@/server/auth/guards";
+import { HeaderNav } from "./header-nav";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
-  const initial = user ? `${user.firstName} ${user.lastName.charAt(0)}.` : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-pine-900/10 bg-cream-50/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-pine-900 text-cream-50">
-            <HeartHandshake className="h-5 w-5" strokeWidth={1.8} />
+    <header className="sticky top-0 z-40 border-b border-pine-900/10 bg-cream-50">
+      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-pine-700 to-pine-950 text-cream-50 ring-1 ring-pine-950/15">
+            <HeartHandshake className="h-5 w-5" strokeWidth={1.9} />
           </span>
-          <span className="font-display text-[22px] font-semibold tracking-tight text-pine-950">Adera</span>
+          <span className="leading-tight">
+            <span className="block font-display text-[19px] font-bold tracking-tight text-pine-950">Adera</span>
+            <span className="block text-[11px] font-medium text-pine-900/55">Verified care · Addis Ababa</span>
+          </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm font-medium text-pine-900/75 md:flex">
-          <Link href="/search" className="transition hover:text-pine-950">Find a caregiver</Link>
-          <Link href="/become-a-caregiver" className="transition hover:text-pine-950">Become a caregiver</Link>
-          <Link href="/safety" className="transition hover:text-pine-950">Trust &amp; safety</Link>
-          <Link href="/faq" className="transition hover:text-pine-950">FAQ</Link>
-        </nav>
+        <HeaderNav />
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5">
           {user ? (
             <>
-              {initial && (
-                <span className="hidden text-sm font-medium text-pine-900 sm:inline">{initial}</span>
-              )}
+              <span className="hidden text-sm font-semibold text-pine-950 sm:inline">
+                {user.firstName} {user.lastName.charAt(0)}.
+              </span>
               <Link
                 href={user.role === "ADMIN" ? "/admin" : "/dashboard"}
-                className="inline-flex h-10 items-center rounded-xl bg-pine-900 px-4 text-sm font-medium text-cream-50 shadow-sm transition hover:bg-pine-800"
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-pine-800 px-5 text-[15px] font-semibold text-cream-50 shadow-sm transition hover:bg-pine-900"
               >
                 Dashboard
               </Link>
             </>
           ) : (
             <>
-              <Link href="/login" className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-medium text-pine-900 transition hover:bg-pine-100/60">
-                Log in
+              <Link
+                href="/login"
+                className="inline-flex h-11 items-center gap-2 rounded-lg border border-pine-900/20 bg-white px-4 text-[15px] font-semibold text-pine-950 transition hover:border-pine-900/40"
+              >
+                <UserRound className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                Sign in
               </Link>
               <Link
                 href="/register"
-                className="inline-flex h-10 items-center rounded-xl bg-pine-900 px-4 text-sm font-medium text-cream-50 shadow-sm transition hover:bg-pine-800"
+                className="hidden h-11 items-center rounded-lg bg-pine-800 px-5 text-[15px] font-semibold text-cream-50 shadow-sm transition hover:bg-pine-900 sm:inline-flex"
               >
                 Join free
               </Link>
