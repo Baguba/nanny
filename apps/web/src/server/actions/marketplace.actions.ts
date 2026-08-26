@@ -56,6 +56,7 @@ export async function createBookingAction(_prev: unknown, formData: FormData) {
     revalidatePath("/dashboard/bookings");
     redirect(`/dashboard/bookings/${result.bookingId}`);
   } catch (err) {
+    if (err && typeof err === "object" && "digest" in err) throw err;
     return errorMessage(err);
   }
 }
