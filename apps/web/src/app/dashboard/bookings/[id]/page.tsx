@@ -144,6 +144,11 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           {isParent && booking.status === "COMPLETED" && !booking.review && (
             <ReviewForm bookingId={booking.id} caregiverName={booking.caregiver.firstName} />
           )}
+          {isParent && booking.status === "COMPLETED" && !booking.review && (
+            <ActionCard title="Session completed" body="The caregiver has marked the session complete. Approve to release payment.">
+              <BookingActionButton action="approve_completion" args={[booking.id]} label="Approve & release payment" variant="secondary" />
+            </ActionCard>
+          )}
           {isParent && booking.review && (
             <Card className="p-6">
               <p className="flex items-center gap-2 font-display text-lg font-semibold text-pine-950"><ReceiptText className="h-5 w-5 text-clay-500" /> Your review</p>

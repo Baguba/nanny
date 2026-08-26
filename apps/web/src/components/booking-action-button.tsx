@@ -51,6 +51,9 @@ export function BookingActionButton({
           } else if (action === "dispute") {
             const { disputeBookingAction } = await import("@/server/actions/marketplace.actions");
             result = await disputeBookingAction(args[0]!, reason ?? "Issue reported");
+          } else if (action === "approve_completion") {
+            const { approveCompletionAction } = await import("@/server/actions/marketplace.actions");
+            result = await approveCompletionAction(args[0]!);
           }
         } finally {
           resolve();

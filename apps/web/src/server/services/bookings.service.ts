@@ -1,6 +1,7 @@
 import "server-only";
 import { DomainError, BLOCKING_STATUSES, checkConflicts, quote, transition } from "@adera/core";
-import type { BookingStatus, ServiceType } from "@adera/database";
+import "server-only";
+import type { BookingStatus, ServiceType, NotificationType } from "@adera/database";
 import { prisma } from "@adera/database";
 import { logAudit } from "./audit.service";
 import { notify } from "./notifications.service";
@@ -211,6 +212,53 @@ export async function completeLifecycle(
   });
   await logAudit(actorId, `booking.${event}`, "Booking", booking.id);
   return updated;
+}
+
+export async function approveCompletion(actorId: string, bookingId: string): Promise<void> {
+  const booking = await getOwnedBooking(bookingId, actorId, "parent");
+
+  if (booking.status !== "COMPLETED") {
+    throw new DomainError("INVALID_STATE", `Booking is ${booking.status}, cannot approve completion.`);
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // Mark payout as released immediately (no 24h wait)
+    await tx.payout.updateMany({
+      where: { bookingId: booking.id, status: "PENDING" },
+      data: {
+        status: "RELEASED",
+        scheduledFor: new Date(), // release immediately
+      },
+    });
+
+    // Transition booking to PAID
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { status: "PAID", paidAt: new Date() },
+    });
+
+    // Create notifications directly
+    await tx.notification.createMany({
+      data: [
+        {
+          userId: booking.caregiverId,
+          type: "PAYOUT_RELEASED" as NotificationType,
+          title: "Payment released",
+          body: "The parent has approved the completed session. Your payout is being processed.",
+          linkUrl: `/dashboard/bookings/${booking.id}`,
+        },
+        {
+          userId: booking.parentId,
+          type: "BOOKING_APPROVED" as NotificationType,
+          title: "Session approved",
+          body: "You've approved the completed session. The caregiver will be paid shortly.",
+          linkUrl: `/dashboard/bookings/${booking.id}`,
+        },
+      ],
+    });
+  });
+
+  await logAudit(actorId, "booking.approved_completion", "Booking", booking.id);
 }
 
 export async function disputeBooking(actorId: string, bookingId: string, reason: string) {

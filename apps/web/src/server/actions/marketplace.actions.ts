@@ -115,6 +115,20 @@ export async function disputeBookingAction(bookingId: string, reason: string) {
   }
 }
 
+export async function approveCompletionAction(bookingId: string) {
+  const user = await requireUser();
+  const notVerified = emailVerificationError(user);
+  if (notVerified) return { error: notVerified };
+  if (user.role !== "PARENT") return { error: "Only parents can approve session completion." };
+  try {
+    await bookings.approveCompletion(user.id, bookingId);
+    revalidatePath(`/dashboard/bookings/${bookingId}`);
+    return { ok: true };
+  } catch (err) {
+    return errorMessage(err);
+  }
+}
+
 export async function payBookingAction(_prev: unknown, formData: FormData): Promise<{ error?: string; redirectUrl?: string }> {
   const user = await requireUser();
   const notVerified = emailVerificationError(user);
