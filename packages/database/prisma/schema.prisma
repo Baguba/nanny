@@ -136,6 +136,8 @@ enum NotificationType {
   NEW_REVIEW
   REVIEW_REPLY
   ACCOUNT_ALERT
+  PAYOUT_RELEASED
+  BOOKING_APPROVED
 }
 
 enum TokenType {
