@@ -18,6 +18,71 @@ export function isMockMode(): boolean {
   return (process.env.MOCK_PAYMENTS ?? "true") === "true" && process.env.NODE_ENV !== "production";
 }
 
+const CHAPA_BASE = "https://api.chapa.co/v1";
+
+export function isChapaEnabled(): boolean {
+  return Boolean(process.env.CHAPA_SECRET_KEY);
+}
+
+function appUrl(): string {
+  return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+}
+
+async function chapaInitialize(input: {
+  providerRef: string;
+  booking: { id: string; totalCents: number; caregiverId: string };
+  payer: { email: string; firstName: string; lastName: string };
+}): Promise<string> {
+  const caregiver = await prisma.user.findUnique({
+    where: { id: input.booking.caregiverId },
+    select: { firstName: true, lastName: true },
+  });
+  const res = await fetch(`${CHAPA_BASE}/transaction/initialize`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      amount: (input.booking.totalCents / 100).toFixed(2),
+      currency: "ETB",
+      email: input.payer.email,
+      first_name: input.payer.firstName,
+      last_name: input.payer.lastName,
+      tx_ref: input.providerRef,
+      callback_url: `${appUrl()}/api/webhooks/payments/chapa`,
+      return_url: `${appUrl()}/dashboard/bookings/${input.booking.id}/pay?ref=${encodeURIComponent(input.providerRef)}&chapa=return`,
+      customization: {
+        title: "Adera care session",
+        description: `Payment for your session with ${caregiver?.firstName ?? "your caregiver"}.`,
+      },
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new DomainError("GATEWAY_ERROR", `Chapa checkout failed (${res.status}). ${detail.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as { status?: string; data?: { checkout_url?: string } };
+  if (!json.data?.checkout_url) {
+    throw new DomainError("GATEWAY_ERROR", "Chapa did not return a checkout URL.");
+  }
+  return json.data.checkout_url;
+}
+
+export async function verifyChapaTransaction(providerRef: string): Promise<{ paid: boolean }> {
+  if (!isChapaEnabled()) return { paid: false };
+  const res = await fetch(`${CHAPA_BASE}/transaction/verify/${encodeURIComponent(providerRef)}`, {
+    headers: { Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}` },
+  });
+  if (!res.ok) return { paid: false };
+  const json = (await res.json()) as { data?: { status?: string } };
+  if (json.data?.status === "success") {
+    await handleProviderCallback({ providerRef, outcome: "success", payload: json.data as Record<string, unknown> });
+    return { paid: true };
+  }
+  return { paid: false };
+}
+
 export async function initiatePayment(input: {
   bookingId: string;
   parentId: string;
@@ -55,8 +120,15 @@ export async function initiatePayment(input: {
 
   await logAudit(input.parentId, "payment.initiated", "Payment", payment.id, { method: input.method });
 
-  // PSP adapter point — a real gateway returns its own hosted checkout URL here.
-  const redirectUrl = `/dashboard/bookings/${booking.id}/pay?ref=${encodeURIComponent(providerRef)}`;
+  // Real PSP: Chapa hosted checkout. Falls back to the local simulated page in dev.
+  let redirectUrl = `/dashboard/bookings/${booking.id}/pay?ref=${encodeURIComponent(providerRef)}`;
+  if (isChapaEnabled()) {
+    const payer = await prisma.user.findUniqueOrThrow({
+      where: { id: input.parentId },
+      select: { email: true, firstName: true, lastName: true },
+    });
+    redirectUrl = await chapaInitialize({ providerRef, booking, payer });
+  }
 
   return {
     paymentId: payment.id,

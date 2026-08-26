@@ -1,20 +1,32 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, BadgeCheck, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import type { PaymentMethod } from "@adera/database";
 import { Card } from "@adera/ui/primitives";
 import { requireUser } from "@/server/auth/guards";
 import { getBookingForViewer } from "@/server/services/bookings.service";
-import { isMockMode } from "@/server/services/payments.service";
+import { isMockMode, isChapaEnabled, verifyChapaTransaction } from "@/server/services/payments.service";
 import { PayForm } from "./pay-form";
 import { formatETB, formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function PayPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, user] = await Promise.all([params, requireUser("/dashboard/bookings")]);
+export default async function PayPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ref?: string; chapa?: string }>;
+}) {
+  const [{ id }, sp, user] = await Promise.all([params, searchParams, requireUser("/dashboard/bookings")]);
   const booking = await getBookingForViewer(id, user);
   if (!booking || booking.parentId !== user.id || booking.status !== "ACCEPTED") notFound();
+
+  // Returning from the Chapa hosted checkout: verify the transaction server-side.
+  if (sp.chapa === "return" && sp.ref && isChapaEnabled()) {
+    const { paid } = await verifyChapaTransaction(sp.ref);
+    if (paid) redirect(`/dashboard/bookings/${booking.id}?paid=1`);
+  }
 
   const methods: [PaymentMethod, string, string][] = [
     ["TELEBIRR", "Telebirr", "Pay with your Telebirr wallet"],
@@ -50,7 +62,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
           </div>
         </div>
 
-        <PayForm bookingId={booking.id} methods={methods.map(([value, label, hint]) => ({ value, label, hint }))} />
+        <PayForm bookingId={booking.id} mock={mock} methods={methods.map(([value, label, hint]) => ({ value, label, hint }))} />
 
         <ul className="mt-6 space-y-2 border-t border-pine-900/10 pt-5 text-[13px] leading-relaxed text-pine-900/60">
           <li className="flex gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> Payment is confirmed instantly — the time is locked in automatically.</li>
@@ -61,7 +73,13 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
         {mock && (
           <p className="mt-5 rounded-xl bg-sky-50 px-4 py-3 text-[13px] leading-relaxed text-sky-900">
             <strong>Dev mode:</strong> MOCK_PAYMENTS=true, so checkout simulates the Telebirr/Chapa gateway and
-            auto-approves instantly. Wire a real PSP via <code>payments.service.ts</code> + the webhook endpoint.
+            auto-approves instantly.
+          </p>
+        )}
+        {!mock && !isChapaEnabled() && (
+          <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900">
+            <strong>Payments not fully configured:</strong> no payment provider key is set. Ask the admin to add the
+            Chapa secret key (CHAPA_SECRET_KEY) in project settings.
           </p>
         )}
       </Card>

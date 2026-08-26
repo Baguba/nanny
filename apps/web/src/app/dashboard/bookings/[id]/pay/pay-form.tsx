@@ -11,7 +11,7 @@ interface MethodOption {
   hint: string;
 }
 
-export function PayForm({ bookingId, methods }: { bookingId: string; methods: MethodOption[] }) {
+export function PayForm({ bookingId, mock, methods }: { bookingId: string; mock: boolean; methods: MethodOption[] }) {
   const [selected, setSelected] = useState(methods[0]?.value ?? "TELEBIRR");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,14 +32,18 @@ export function PayForm({ bookingId, methods }: { bookingId: string; methods: Me
       }
 
       if (res?.redirectUrl) {
-        // Simulated hosted-gateway step (Telebirr/Chapa redirect equivalent):
-        // the mock provider instantly fires its callback and we return to the booking.
-        const ref = new URLSearchParams(res.redirectUrl.split("?")[1] ?? "").get("ref");
-        if (ref) {
-          await mockSettlePaymentAction(ref);
+        if (mock) {
+          // Simulated hosted-gateway step: the mock provider instantly fires its callback.
+          const ref = new URLSearchParams(res.redirectUrl.split("?")[1] ?? "").get("ref");
+          if (ref) {
+            await mockSettlePaymentAction(ref);
+          }
+          router.push(`/dashboard/bookings/${bookingId}?paid=1`);
+          router.refresh();
+        } else {
+          // Real gateway: send the parent to the hosted checkout page.
+          window.location.href = res.redirectUrl;
         }
-        router.push(`/dashboard/bookings/${bookingId}?paid=1`);
-        router.refresh();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Payment failed");
