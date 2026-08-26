@@ -37,6 +37,12 @@ async function chapaInitialize(input: {
     where: { id: input.booking.caregiverId },
     select: { firstName: true, lastName: true },
   });
+
+  // Chapa is strict about email domains — reject example.com, localhost, etc.
+  const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.payer.email) && !input.payer.email.endsWith(".example.com")
+    ? input.payer.email
+    : "noreply@adera.et";
+
   const res = await fetch(`${CHAPA_BASE}/transaction/initialize`, {
     method: "POST",
     headers: {
