@@ -16,15 +16,18 @@ export default async function PayPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ref?: string; chapa?: string; error?: string }>;
+  searchParams: Promise<{ ref?: string; tx_ref?: string; chapa?: string; status?: string; error?: string }>;
 }) {
   const [{ id }, sp, user] = await Promise.all([params, searchParams, requireUser("/dashboard/bookings")]);
   const booking = await getBookingForViewer(id, user);
   if (!booking || booking.parentId !== user.id || booking.status !== "ACCEPTED") notFound();
 
-  // Returning from the Chapa hosted checkout: verify the transaction server-side.
-  if (sp.chapa === "return" && sp.ref && isChapaEnabled()) {
-    const { paid } = await verifyChapaTransaction(sp.ref);
+  // Returning from the Chapa hosted checkout. Chapa may keep our params
+  // (?ref=...&chapa=return) or append its own (?tx_ref=...&status=...), so accept both.
+  const txFromChapa = sp.tx_ref && sp.tx_ref.startsWith("ADERA-") ? sp.tx_ref : undefined;
+  const returnRef = sp.ref ?? txFromChapa;
+  if (returnRef && isChapaEnabled() && (sp.chapa === "return" || Boolean(txFromChapa) || sp.status === "success")) {
+    const { paid } = await verifyChapaTransaction(returnRef);
     if (paid) redirect(`/dashboard/bookings/${booking.id}?paid=1`);
     // If verification failed, show error on the page
     return (
