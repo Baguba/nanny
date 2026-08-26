@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import type { PaymentMethod } from "@adera/database";
 import { Card } from "@adera/ui/primitives";
 import { requireUser } from "@/server/auth/guards";
@@ -16,7 +16,7 @@ export default async function PayPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ref?: string; chapa?: string }>;
+  searchParams: Promise<{ ref?: string; chapa?: string; error?: string }>;
 }) {
   const [{ id }, sp, user] = await Promise.all([params, searchParams, requireUser("/dashboard/bookings")]);
   const booking = await getBookingForViewer(id, user);
@@ -26,11 +26,28 @@ export default async function PayPage({
   if (sp.chapa === "return" && sp.ref && isChapaEnabled()) {
     const { paid } = await verifyChapaTransaction(sp.ref);
     if (paid) redirect(`/dashboard/bookings/${booking.id}?paid=1`);
+    // If verification failed, show error on the page
+    return (
+      <div className="mx-auto max-w-lg space-y-5">
+        <Link href={`/dashboard/bookings/${booking.id}`} className="inline-flex items-center gap-1.5 text-sm text-pine-900/55 hover:text-pine-950">
+          <ArrowLeft className="h-4 w-4" /> Back to booking
+        </Link>
+        <Card className="p-6">
+          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-red-800">
+            <p className="font-semibold">Payment could not be verified</p>
+            <p className="mt-1 text-sm">The payment was not completed successfully. Please try again.</p>
+            <Link href={`/dashboard/bookings/${booking.id}/pay`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-pine-800 underline">
+              Try again <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
   }
 
   const methods: [PaymentMethod, string, string][] = [
-    ["TELEBIRR", "Telebirr", "Pay with your Telebirr wallet"],
     ["CHAPA", "Chapa", "Cards & mobile banking via Chapa"],
+    ["TELEBIRR", "Telebirr", "Pay with your Telebirr wallet"],
     ["CARD", "Card", "Visa · Mastercard"],
     ["BANK_TRANSFER", "Bank transfer", "CBE · Awash · Dashen"],
   ];
