@@ -25,7 +25,8 @@ export function isChapaEnabled(): boolean {
 }
 
 function appUrl(): string {
-  return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const url = process.env.APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+  return url.replace(/\/$/, "");
 }
 
 async function chapaInitialize(input: {
@@ -77,14 +78,25 @@ async function chapaInitialize(input: {
 
 export async function verifyChapaTransaction(providerRef: string): Promise<{ paid: boolean }> {
   if (!isChapaEnabled()) return { paid: false };
-  const res = await fetch(`${CHAPA_BASE}/transaction/verify/${encodeURIComponent(providerRef)}`, {
-    headers: { Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}` },
-  });
-  if (!res.ok) return { paid: false };
-  const json = (await res.json()) as { data?: { status?: string } };
-  if (json.data?.status === "success") {
-    await handleProviderCallback({ providerRef, outcome: "success", payload: json.data as Record<string, unknown> });
-    return { paid: true };
+
+  // Chapa may take a few seconds to settle the transaction after redirecting
+  // the user back. Retry up to 3 times with a short delay.
+  const MAX_RETRIES = 3;
+  const DELAY_MS = 2000;
+
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, DELAY_MS));
+    }
+    const res = await fetch(`${CHAPA_BASE}/transaction/verify/${encodeURIComponent(providerRef)}`, {
+      headers: { Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}` },
+    });
+    if (!res.ok) continue;
+    const json = (await res.json()) as { data?: { status?: string } };
+    if (json.data?.status === "success") {
+      await handleProviderCallback({ providerRef, outcome: "success", payload: json.data as Record<string, unknown> });
+      return { paid: true };
+    }
   }
   return { paid: false };
 }
