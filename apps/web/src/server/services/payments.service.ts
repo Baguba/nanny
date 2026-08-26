@@ -53,7 +53,7 @@ async function chapaInitialize(input: {
       callback_url: `${appUrl()}/api/webhooks/payments/chapa`,
       return_url: `${appUrl()}/dashboard/bookings/${input.booking.id}/pay?ref=${encodeURIComponent(input.providerRef)}&chapa=return`,
       customization: {
-        title: "Adera care session",
+        title: "Adera session",
         description: `Payment for your session with ${caregiver?.firstName ?? "your caregiver"}.`,
       },
     }),
