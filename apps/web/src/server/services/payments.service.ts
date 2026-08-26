@@ -101,6 +101,18 @@ export async function verifyChapaTransaction(providerRef: string): Promise<{ pai
   return { paid: false };
 }
 
+// Bulletproof settlement: checks any pending Chapa payment for a booking with
+// Chapa's API directly. Called when the parent views the pay page or the
+// booking detail page — no dependency on gateway redirect parameters.
+export async function settlePendingChapaPayment(bookingId: string): Promise<boolean> {
+  if (!isChapaEnabled()) return false;
+  const payment = await prisma.payment.findUnique({ where: { bookingId } });
+  if (!payment || payment.status !== "INITIATED") return false;
+  if (!payment.providerRef) return false;
+  const { paid } = await verifyChapaTransaction(payment.providerRef);
+  return paid;
+}
+
 export async function initiatePayment(input: {
   bookingId: string;
   parentId: string;

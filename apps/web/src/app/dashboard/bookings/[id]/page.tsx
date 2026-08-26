@@ -1,9 +1,10 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, MapPin, ReceiptText, ShieldCheck } from "lucide-react";
 import { Badge, Card, StatusBadge } from "@adera/ui/primitives";
 import { requireUser } from "@/server/auth/guards";
 import { getBookingForViewer } from "@/server/services/bookings.service";
+import { settlePendingChapaPayment } from "@/server/services/payments.service";
 import { BookingActionButton } from "@/components/booking-action-button";
 import { ReportDialog } from "@/components/report-dialog";
 import { ReviewForm } from "@/components/review-form";
@@ -32,6 +33,14 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const [{ id }, user] = await Promise.all([params, requireUser("/dashboard/bookings")]);
   const booking = await getBookingForViewer(id, user);
   if (!booking) notFound();
+
+  // If the parent just paid via Chapa but the gateway redirect lost its
+  // parameters, settle it here so the booking shows as PAID.
+  if (booking.status === "ACCEPTED" && user.id === booking.parentId) {
+    if (await settlePendingChapaPayment(booking.id)) {
+      redirect(`/dashboard/bookings/${booking.id}?paid=1`);
+    }
+  }
 
   const isParent = user.id === booking.parentId;
   const isCaregiver = user.id === booking.caregiverId;

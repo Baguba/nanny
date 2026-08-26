@@ -5,7 +5,7 @@ import type { PaymentMethod } from "@adera/database";
 import { Card } from "@adera/ui/primitives";
 import { requireUser } from "@/server/auth/guards";
 import { getBookingForViewer } from "@/server/services/bookings.service";
-import { isMockMode, isChapaEnabled, verifyChapaTransaction } from "@/server/services/payments.service";
+import { isMockMode, isChapaEnabled, verifyChapaTransaction, settlePendingChapaPayment } from "@/server/services/payments.service";
 import { PayForm } from "./pay-form";
 import { formatETB, formatDateTime } from "@/lib/utils";
 
@@ -21,6 +21,13 @@ export default async function PayPage({
   const [{ id }, sp, user] = await Promise.all([params, searchParams, requireUser("/dashboard/bookings")]);
   const booking = await getBookingForViewer(id, user);
   if (!booking || booking.parentId !== user.id || booking.status !== "ACCEPTED") notFound();
+
+  // Bulletproof: whenever the parent loads this page, ask Chapa directly whether
+  // the pending payment completed. Handles the case where the gateway strips
+  // or mangles redirect parameters.
+  if (await settlePendingChapaPayment(booking.id)) {
+    redirect(`/dashboard/bookings/${booking.id}?paid=1`);
+  }
 
   // Returning from the Chapa hosted checkout. Chapa may keep our params
   // (?ref=...&chapa=return) or append its own (?tx_ref=...&status=...), so accept both.
