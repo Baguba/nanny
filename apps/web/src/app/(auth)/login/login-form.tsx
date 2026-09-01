@@ -39,10 +39,6 @@ export function LoginForm({ next }: { next?: string }) {
         {" or "}
         <Link href="/register?role=CAREGIVER" className="font-semibold text-pine-800 underline decoration-clay-400 underline-offset-2 hover:text-pine-950">as a caregiver</Link>.
       </p>
-      <p className="mt-4 rounded-xl bg-pine-900/[0.04] px-4 py-3 text-center text-xs leading-relaxed text-pine-900/60">
-        Demo accounts: <code>daniel@example.com</code> (parent), <code>hanna.tesfaye@example.com</code> (caregiver),{" "}
-        <code>admin@adera.et</code> (admin) — password <code>Password123!</code>
-      </p>
     </Card>
   );
 }
